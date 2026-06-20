@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Upload Dataset — CustomerIQ{% endblock %}
+{% block extra_css %}
+<style>
+.upload-page{min-height:calc(100vh - 64px);padding:3rem 2rem;background:radial-gradient(ellipse 60% 40% at 50% 0%,rgba(0,212,255,.06),transparent)}
+.upload-wrap{max-width:900px;margin:0 auto}
+.page-header{text-align:center;margin-bottom:3rem}
+.page-header .badge{display:inline-flex;align-items:center;gap:.4rem;background:rgba(0,212,255,.1);border:1px solid rgba(0,212,255,.25);color:var(--accent2);padding:.35rem .9rem;border-radius:50px;font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:1rem}
+.page-header h1{font-size:2.4rem;font-weight:800;margin-bottom:.6rem}
+.page-header p{color:var(--muted);font-size:.95rem}
+.upload-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:2rem}
+.drop-zone{background:var(--card);border:2px dashed var(--border);border-radius:20px;padding:3rem 2rem;text-align:center;cursor:pointer;transition:border-color .3s,background .3s;position:relative}
+.drop-zone.dragover{border-color:var(--accent2);background:rgba(0,212,255,.04)}
+.drop-icon{width:70px;height:70px;border-radius:20px;background:rgba(0,212,255,.1);display:flex;align-items:center;justify-content:center;margin:0 auto 1.5rem;font-size:1.8rem;color:var(--accent2);transition:transform .3s}
+.drop-zone:hover .drop-icon{transform:scale(1.08)}
+.drop-zone h3{font-size:1.2rem;font-weight:700;margin-bottom:.5rem}
+.drop-zone p{color:var(--muted);font-size:.85rem;margin-bottom:1.5rem}
+.file-types{display:flex;justify-content:center;gap:.5rem;margin-bottom:1.5rem}
+.file-type{padding:.3rem .7rem;border-radius:6px;font-size:.72rem;font-weight:700;background:rgba(0,212,255,.1);color:var(--accent2);border:1px solid rgba(0,212,255,.2)}
+#fileInput{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.btn-browse{display:inline-flex;align-items:center;gap:.5rem;background:var(--gradient2);color:#fff;padding:.7rem 1.5rem;border-radius:50px;font-weight:700;font-size:.88rem;cursor:pointer;transition:transform .2s}
+.btn-browse:hover{transform:translateY(-2px)}
+#fileInfo{display:none;margin-top:1rem;background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.2);border-radius:10px;padding:.75rem 1rem;font-size:.85rem;display:none;align-items:center;gap:.6rem;color:var(--accent1)}
+.btn-analyze{width:100%;background:var(--gradient1);color:#000;border:none;padding:1rem;border-radius:12px;font-size:1.05rem;font-weight:800;font-family:'Syne',sans-serif;cursor:pointer;transition:transform .2s,box-shadow .2s;margin-top:1rem;display:flex;align-items:center;justify-content:center;gap:.6rem}
+.btn-analyze:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,245,160,.3)}
+.info-panel{display:flex;flex-direction:column;gap:1.25rem}
+.info-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem}
+.info-card h4{font-size:.95rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.info-card h4 i{color:var(--accent3)}
+.col-examples{display:flex;flex-direction:column;gap:.4rem}
+.col-ex{display:flex;align-items:center;gap:.5rem;font-size:.8rem;color:var(--muted)}
+.col-ex .col-tag{background:rgba(123,97,255,.15);color:var(--accent3);padding:.15rem .5rem;border-radius:4px;font-size:.72rem;font-weight:700;font-family:'Syne',sans-serif;flex-shrink:0}
+.process-steps{display:flex;flex-direction:column;gap:.75rem}
+.proc-step{display:flex;align-items:center;gap:.75rem;font-size:.83rem}
+.proc-num{width:24px;height:24px;border-radius:50%;background:var(--gradient1);color:#000;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:800;flex-shrink:0}
+.proc-step p{color:var(--muted)}
+.progress-bar-wrap{display:none;margin-top:1rem}
+.progress-bar{height:4px;background:var(--border);border-radius:4px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--gradient1);border-radius:4px;transition:width .3s}
+.progress-text{font-size:.78rem;color:var(--muted);margin-top:.4rem;text-align:center}
+</style>
+{% endblock %}
+{% block content %}
+<div class="upload-page">
+  <div class="upload-wrap">
+    <div class="page-header">
+      <div class="badge"><i class="fas fa-upload"></i> Data Upload</div>
+      <h1>Upload Your Customer Dataset</h1>
+      <p>CSV or Excel files supported. Our AI will auto-detect columns and perform RFM analysis.</p>
+    </div>
+    <div class="upload-grid">
+      <form method="POST" enctype="multipart/form-data" id="uploadForm">
+        <div class="drop-zone" id="dropZone">
+          <input type="file" name="file" id="fileInput" accept=".csv,.xlsx,.xls" required>
+          <div class="drop-icon"><i class="fas fa-cloud-upload-alt"></i></div>
+          <h3>Drop your file here</h3>
+          <p>or click to browse from your computer</p>
+          <div class="file-types">
+            <span class="file-type">CSV</span>
+            <span class="file-type">XLSX</span>
+            <span class="file-type">XLS</span>
+          </div>
+        </div>
+        <div id="fileInfo" style="display:none;margin-top:1rem;background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.2);border-radius:10px;padding:.75rem 1rem;font-size:.85rem;align-items:center;gap:.6rem;color:var(--accent1)">
+          <i class="fas fa-check-circle"></i> <span id="fileName">—</span>
+        </div>
+        <div class="progress-bar-wrap" id="progressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-text" id="progressText">Uploading...</div>
+        </div>
+        <button type="submit" class="btn-analyze" id="analyzeBtn">
+          <i class="fas fa-brain"></i> Run AI Analysis
+        </button>
+      </form>
+
+      <div class="info-panel">
+        <div class="info-card">
+          <h4><i class="fas fa-table"></i> Supported Column Names</h4>
+          <div class="col-examples">
+            <div class="col-ex"><span class="col-tag">Customer</span> CustomerID, ClientID, UserID, CustNo</div>
+            <div class="col-ex"><span class="col-tag">Date</span> OrderDate, PurchaseDate, InvoiceDate</div>
+            <div class="col-ex"><span class="col-tag">Amount</span> Sales, Revenue, Amount, Total, Price</div>
+            <div class="col-ex"><span class="col-tag">Order</span> OrderID, InvoiceNo, TransactionID</div>
+          </div>
+        </div>
+        <div class="info-card">
+          <h4><i class="fas fa-cogs"></i> What Happens Next</h4>
+          <div class="process-steps">
+            <div class="proc-step"><div class="proc-num">1</div><p>Auto-detect and map columns</p></div>
+            <div class="proc-step"><div class="proc-num">2</div><p>Clean data — remove nulls & duplicates</p></div>
+            <div class="proc-step"><div class="proc-num">3</div><p>Calculate RFM scores (1–5 scale)</p></div>
+            <div class="proc-step"><div class="proc-num">4</div><p>Run KMeans clustering + PCA</p></div>
+            <div class="proc-step"><div class="proc-num">5</div><p>Assign segments and build 8 charts</p></div>
+          </div>
+        </div>
+        <div class="info-card" style="background:linear-gradient(135deg,rgba(123,97,255,.1),rgba(0,212,255,.05))">
+          <h4><i class="fas fa-lightbulb" style="color:var(--accent4)"></i> Pro Tip</h4>
+          <p style="color:var(--muted);font-size:.82rem;line-height:1.6">Works best with datasets containing CustomerID, purchase dates and transaction amounts. Minimum 10 rows recommended for meaningful segments.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const fileInput = document.getElementById('fileInput');
+const fileInfo  = document.getElementById('fileInfo');
+const fileName  = document.getElementById('fileName');
+const dropZone  = document.getElementById('dropZone');
+const form      = document.getElementById('uploadForm');
+const btn       = document.getElementById('analyzeBtn');
+const pWrap     = document.getElementById('progressWrap');
+const pFill     = document.getElementById('progressFill');
+const pText     = document.getElementById('progressText');
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) {
+    fileName.textContent = fileInput.files[0].name + ' (' + (fileInput.files[0].size/1024).toFixed(1) + ' KB)';
+    fileInfo.style.display = 'flex';
+  }
+});
+
+['dragover','dragenter'].forEach(e => dropZone.addEventListener(e, ev => { ev.preventDefault(); dropZone.classList.add('dragover'); }));
+['dragleave','drop'].forEach(e => dropZone.addEventListener(e, () => dropZone.classList.remove('dragover')));
+dropZone.addEventListener('drop', ev => { ev.preventDefault(); if(ev.dataTransfer.files[0]){ fileInput.files = ev.dataTransfer.files; fileName.textContent = ev.dataTransfer.files[0].name; fileInfo.style.display='flex'; }});
+
+form.addEventListener('submit', () => {
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+  btn.disabled = true;
+  pWrap.style.display = 'block';
+  let p = 0;
+  const msgs = ['Uploading file...','Detecting columns...','Cleaning data...','Scoring RFM...','Clustering customers...','Building charts...'];
+  let mi = 0;
+  const iv = setInterval(() => {
+    p = Math.min(p + Math.random()*12, 90);
+    pFill.style.width = p + '%';
+    if(mi < msgs.length){ pText.textContent = msgs[mi++]; }
+  }, 400);
+});
+</script>
+{% endblock %}

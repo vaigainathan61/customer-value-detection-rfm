@@ -1,1137 +1,409 @@
-# from flask import Flask, render_template, request, redirect
-# from flask_login import LoginManager, login_user, login_required, logout_user, current_user
-# from werkzeug.security import generate_password_hash, check_password_hash
-# from flask import Flask, render_template, request, redirect, session
-# from data_utils import detect_columns, clean_data
-
-# import json
-# import pandas as pd
-# import os
-
-# from models import db, User
-# from data_utils import clean_data
-
-# from ml_engine import rfm
-# from flask import send_file
-# import os
-# from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table
-# from reportlab.lib.styles import getSampleStyleSheet
-# from reportlab.lib import colors
-# from reportlab.platypus.tables import TableStyle
-
-# app = Flask(__name__)
-# app.secret_key = "secret_key"
-
-# app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
-# app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-# db.init_app(app)
-
-# login_manager = LoginManager()
-# login_manager.init_app(app)
-# login_manager.login_view = "/"
-
-# @login_manager.user_loader
-# def load_user(user_id):
-#     return db.session.get(User, int(user_id))
-
-
-# # ---------------- LOGIN ----------------
-# @app.route("/", methods=["GET", "POST"])
-# def login():
-#     if request.method == "POST":
-#         user = User.query.filter_by(email=request.form["email"]).first()
-#         if user and check_password_hash(user.password, request.form["password"]):
-#             login_user(user)
-#             return redirect("/upload")
-#     return render_template("login.html")
-
-# # ---------------- REGISTER ----------------
-# @app.route("/register", methods=["GET", "POST"])
-# def register():
-#     if request.method == "POST":
-#         role = "admin" if User.query.count() == 0 else "user"
-#         user = User(
-#             name=request.form["name"],
-#             email=request.form["email"],
-#             phone=request.form["phone"],
-#             password=generate_password_hash(request.form["password"]),
-#             role=role
-#         )
-#         db.session.add(user)
-#         db.session.commit()
-#         return redirect("/")
-#     return render_template("register.html")
-
-# # ---------------- LOGOUT ----------------
-# @app.route("/logout")
-# @login_required
-# def logout():
-#     logout_user()
-#     return redirect("/")
-
-
-# @app.route("/upload", methods=["GET", "POST"])
-# @login_required
-# def upload():
-#     if request.method == "POST":
-#         try:
-#             file = request.files.get("file")
-
-#             if not file or file.filename == "":
-#                 return "Please upload a CSV file."
-
-#             os.makedirs("uploads", exist_ok=True)
-#             path = os.path.join("uploads", file.filename)
-#             file.save(path)
-
-#             df = pd.read_csv(path, encoding="ISO-8859-1")
-
-#             cols = detect_columns(df)
-#             df = clean_data(df, cols)
-
-#             summary = rfm(
-#                 df,
-#                 cols["customer"],
-#                 cols["date"],
-#                 "Revenue"
-#             )
-
-#             summary.to_csv("uploads/latest_summary.csv", index=False)
-
-#             return redirect("/predict")
-
-#         except Exception as e:
-#             print("ERROR:", e)
-#             return f"Error processing file: {str(e)}"
-
-#     return render_template("upload.html")
-
-# @app.route("/predict")
-# @login_required
-# def predict():
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-
-#     segment_counts = summary["Customer Type"].value_counts().to_dict()
-#     revenue_by_segment = summary.groupby("Customer Type")["Monetary"].sum().to_dict()
-
-#     total_customers = len(summary)
-#     total_revenue = round(summary["Monetary"].sum(), 2)
-#     avg_revenue = round(summary["Monetary"].mean(), 2)
-
-#     return render_template(
-#         "predict.html",
-#         segment_counts=segment_counts,
-#         revenue_by_segment=revenue_by_segment,
-#         total_customers=total_customers,
-#         total_revenue=total_revenue,
-#         avg_revenue=avg_revenue
-#     )
-
-# @app.route("/dashboard")
-# @login_required
-# def dashboard():
-
-#     if "summary" not in session:
-#         return redirect("/upload")
-
-#     summary = pd.read_json(session["summary"])
-
-#     segment_counts = summary["Customer Type"].value_counts().to_dict()
-
-#     return render_template(
-#         "dashboard.html",
-#         segment_counts=segment_counts
-#     )
-# @app.route("/segment/<segment_name>")
-# @login_required
-# def segment_view(segment_name):
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-
-#     filtered = summary[summary["Customer Type"] == segment_name]
-
-#     segment_counts = filtered["Customer Type"].value_counts().to_dict()
-#     revenue_by_segment = filtered.groupby("Customer Type")["Monetary"].sum().to_dict()
-
-#     return render_template(
-#         "segment.html",
-#         segment_name=segment_name,
-#         data=filtered.to_dict("records"),
-#         segment_counts=segment_counts,
-#         revenue_by_segment=revenue_by_segment
-#     )
-
-
-
-
-# @app.route("/download/<segment_name>")
-# @login_required
-# def download_segment(segment_name):
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-
-#     filtered = summary[summary["Customer Type"] == segment_name]
-
-#     if filtered.empty:
-#         return "No data found for this segment."
-
-#     file_path = f"uploads/{segment_name}_report.pdf"
-
-#     # Create PDF
-#     doc = SimpleDocTemplate(file_path)
-#     elements = []
-
-#     styles = getSampleStyleSheet()
-#     elements.append(Paragraph(f"{segment_name} Customers Report", styles["Heading1"]))
-#     elements.append(Spacer(1, 12))
-
-#     data = [filtered.columns.tolist()] + filtered.values.tolist()
-#     table = Table(data)
-
-#     table.setStyle(TableStyle([
-#         ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-#         ('GRID', (0, 0), (-1, -1), 1, colors.black)
-#     ]))
-
-#     elements.append(table)
-#     doc.build(elements)
-
-#     # 🔥 Return file to browser
-#     return send_file(
-#         file_path,
-#         as_attachment=True
-#     )
-
-
-# # ---------------- PDF EXPORT ----------------
-# @app.route("/export_pdf")
-# @login_required
-# def export_pdf():
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-
-#     file_path = "uploads/report.pdf"
-#     doc = SimpleDocTemplate(file_path)
-#     elements = []
-
-#     styles = getSampleStyleSheet()
-#     elements.append(Paragraph("Customer Segmentation Report", styles["Heading1"]))
-#     elements.append(Spacer(1, 12))
-
-#     data = [summary.columns.tolist()] + summary.values.tolist()
-#     table = Table(data)
-
-#     table.setStyle(TableStyle([
-#         ('BACKGROUND', (0,0), (-1,0), colors.grey),
-#         ('GRID', (0,0), (-1,-1), 1, colors.black)
-#     ]))
-
-#     elements.append(table)
-#     doc.build(elements)
-
-#     return redirect("/upload")
-
-# if __name__ == "__main__":
-#     with app.app_context():
-#         db.create_all()
-#     app.run(debug=True)
-
-# from flask import Flask, render_template, request, redirect, session, send_file
-# from flask_login import LoginManager, login_user, login_required, logout_user, current_user
-# from werkzeug.security import generate_password_hash, check_password_hash
-# from flask_mail import Mail, Message
-# import pandas as pd
-# import os
-
-# from models import db, User
-# from data_utils import detect_columns, clean_data
-# from ml_engine import rfm
-
-# from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table
-# from reportlab.lib.styles import getSampleStyleSheet
-# from reportlab.lib import colors
-# from reportlab.platypus.tables import TableStyle
-
-
-# app = Flask(__name__)
-# app.secret_key = "secret_key"
-
-# # ---------------- DATABASE ----------------
-# app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
-# app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-# # ---------------- MAIL CONFIG ----------------
-# app.config['MAIL_SERVER'] = 'smtp.gmail.com'
-# app.config['MAIL_PORT'] = 587
-# app.config['MAIL_USE_TLS'] = True
-# app.config['MAIL_USERNAME'] = 'vaigaimohit@gmail.com'   # 🔥 change
-# app.config['MAIL_PASSWORD'] = 'arjo vbyp wzxa oelz'      # 🔥 Gmail App Password
-# app.config['MAIL_DEFAULT_SENDER'] = 'vaigaimohit@gmail.com'
-
-# mail = Mail(app)
-
-# db.init_app(app)
-
-# login_manager = LoginManager()
-# login_manager.init_app(app)
-# login_manager.login_view = "/"
-
-# @login_manager.user_loader
-# def load_user(user_id):
-#     return db.session.get(User, int(user_id))
-
-
-# # ---------------- EMAIL FUNCTION ----------------
-# def send_report_email(to_email, subject, body, attachment_path=None):
-#     msg = Message(subject, recipients=[to_email])
-#     msg.body = body
-
-#     if attachment_path and os.path.exists(attachment_path):
-#         with app.open_resource(attachment_path) as fp:
-#             msg.attach(
-#                 filename=os.path.basename(attachment_path),
-#                 content_type="application/pdf",
-#                 data=fp.read()
-#             )
-
-#     mail.send(msg)
-
-
-# # ---------------- LOGIN ----------------
-# @app.route("/", methods=["GET", "POST"])
-# def login():
-#     if request.method == "POST":
-#         user = User.query.filter_by(email=request.form["email"]).first()
-#         if user and check_password_hash(user.password, request.form["password"]):
-#             login_user(user)
-#             return redirect("/upload")
-#     return render_template("login.html")
-
-
-# # ---------------- REGISTER ----------------
-# @app.route("/register", methods=["GET", "POST"])
-# def register():
-#     if request.method == "POST":
-#         role = "admin" if User.query.count() == 0 else "user"
-#         user = User(
-#             name=request.form["name"],
-#             email=request.form["email"],
-#             phone=request.form["phone"],
-#             password=generate_password_hash(request.form["password"]),
-#             role=role
-#         )
-#         db.session.add(user)
-#         db.session.commit()
-#         return redirect("/")
-#     return render_template("register.html")
-
-
-# # ---------------- LOGOUT ----------------
-# @app.route("/logout")
-# @login_required
-# def logout():
-#     logout_user()
-#     return redirect("/")
-
-
-# # ---------------- UPLOAD ----------------
-# @app.route("/upload", methods=["GET", "POST"])
-# @login_required
-# def upload():
-#     if request.method == "POST":
-#         try:
-#             file = request.files.get("file")
-
-#             if not file or file.filename == "":
-#                 return "Please upload a CSV file."
-
-#             os.makedirs("uploads", exist_ok=True)
-#             path = os.path.join("uploads", file.filename)
-#             file.save(path)
-
-#             df = pd.read_csv(path, encoding="ISO-8859-1")
-
-#             cols = detect_columns(df)
-#             df = clean_data(df, cols)
-
-#             summary = rfm(
-#                 df,
-#                 cols["customer"],
-#                 cols["date"],
-#                 "Revenue"
-#             )
-
-#             summary_path = "uploads/latest_summary.csv"
-#             summary.to_csv(summary_path, index=False)
-
-#             return redirect("/predict")
-
-#         except Exception as e:
-#             return f"Error processing file: {str(e)}"
-
-#     return render_template("upload.html")
-
-
-# # ---------------- PREDICT ----------------
-# @app.route("/predict")
-# @login_required
-# def predict():
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-
-#     segment_counts = summary["Customer Type"].value_counts().to_dict()
-#     revenue_by_segment = summary.groupby("Customer Type")["Monetary"].sum().to_dict()
-
-#     total_customers = len(summary)
-#     total_revenue = round(summary["Monetary"].sum(), 2)
-#     avg_revenue = round(summary["Monetary"].mean(), 2)
-
-#     # 🔥 Generate PDF automatically
-#     file_path = "uploads/report.pdf"
-#     doc = SimpleDocTemplate(file_path)
-#     elements = []
-
-#     styles = getSampleStyleSheet()
-#     elements.append(Paragraph("Customer Segmentation Report", styles["Heading1"]))
-#     elements.append(Spacer(1, 12))
-
-#     data = [summary.columns.tolist()] + summary.values.tolist()
-#     table = Table(data)
-
-#     table.setStyle(TableStyle([
-#         ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-#         ('GRID', (0, 0), (-1, -1), 1, colors.black)
-#     ]))
-
-#     elements.append(table)
-#     doc.build(elements)
-
-#     # 🔥 SEND EMAIL AFTER REPORT GENERATED
-#     send_report_email(
-#         to_email=current_user.email,
-#         subject="Your Customer Segmentation Report",
-#         body="Hi,\n\nYour segmentation analysis is ready. Please find the attached report.\n\nThank you!",
-#         attachment_path=file_path
-#     )
-
-#     return render_template(
-#         "predict.html",
-#         segment_counts=segment_counts,
-#         revenue_by_segment=revenue_by_segment,
-#         total_customers=total_customers,
-#         total_revenue=total_revenue,
-#         avg_revenue=avg_revenue
-#     )
-# # ---------------- DASHBOARD ----------------
-# @app.route("/dashboard")
-# @login_required
-# def dashboard():
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-#     segment_counts = summary["Customer Type"].value_counts().to_dict()
-
-#     return render_template(
-#         "dashboard.html",
-#         segment_counts=segment_counts
-#     )
-
-
-# # ---------------- SEGMENT VIEW ----------------
-# @app.route("/segment/<segment_name>")
-# @login_required
-# def segment_view(segment_name):
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-#     filtered = summary[summary["Customer Type"] == segment_name]
-
-#     if filtered.empty:
-#         return "No data found for this segment."
-
-#     segment_counts = filtered["Customer Type"].value_counts().to_dict()
-#     revenue_by_segment = filtered.groupby("Customer Type")["Monetary"].sum().to_dict()
-
-#     return render_template(
-#         "segment.html",
-#         segment_name=segment_name,
-#         data=filtered.to_dict("records"),
-#         segment_counts=segment_counts,
-#         revenue_by_segment=revenue_by_segment
-#     )
-
-
-# # ---------------- DOWNLOAD SEGMENT ----------------
-# @app.route("/download/<segment_name>")
-# @login_required
-# def download_segment(segment_name):
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-#     filtered = summary[summary["Customer Type"] == segment_name]
-
-#     if filtered.empty:
-#         return "No data found for this segment."
-
-#     file_path = f"uploads/{segment_name}_report.pdf"
-
-#     doc = SimpleDocTemplate(file_path)
-#     elements = []
-
-#     styles = getSampleStyleSheet()
-#     elements.append(Paragraph(f"{segment_name} Customers Report", styles["Heading1"]))
-#     elements.append(Spacer(1, 12))
-
-#     data = [filtered.columns.tolist()] + filtered.values.tolist()
-#     table = Table(data)
-
-#     table.setStyle(TableStyle([
-#         ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-#         ('GRID', (0, 0), (-1, -1), 1, colors.black)
-#     ]))
-
-#     elements.append(table)
-#     doc.build(elements)
-
-#     return send_file(file_path, as_attachment=True)
-
-
-# if __name__ == "__main__":
-#     with app.app_context():
-#         db.create_all()
-#     app.run(debug=True)
-
-
-# from flask import Flask, render_template, request, redirect, session, send_file
-# from flask_login import LoginManager, login_user, login_required, logout_user, current_user
-# from werkzeug.security import generate_password_hash, check_password_hash
-# from flask_mail import Mail, Message
-# import pandas as pd
-# import os
-
-# from models import db, User
-# from data_utils import detect_columns, clean_data
-# from ml_engine import rfm
-
-# from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table
-# from reportlab.lib.styles import getSampleStyleSheet
-# from reportlab.lib import colors
-# from reportlab.platypus.tables import TableStyle
-
-
-# app = Flask(__name__)
-# app.secret_key = "secret_key"
-
-# # ---------------- DATABASE ----------------
-# app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
-# app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-
-# # ---------------- MAIL CONFIG ----------------
-# app.config['MAIL_SERVER'] = 'smtp.gmail.com'
-# app.config['MAIL_PORT'] = 587
-# app.config['MAIL_USE_TLS'] = True
-# app.config['MAIL_USERNAME'] = 'vaigaimohit@gmail.com'   # 🔥 change
-# app.config['MAIL_PASSWORD'] = 'arjo vbyp wzxa oelz'      # 🔥 Gmail App Password
-# app.config['MAIL_DEFAULT_SENDER'] = 'vaigaimohit@gmail.com'
-
-# mail = Mail(app)
-
-# db.init_app(app)
-
-# login_manager = LoginManager()
-# login_manager.init_app(app)
-# login_manager.login_view = "/"
-
-# @login_manager.user_loader
-# def load_user(user_id):
-#     return db.session.get(User, int(user_id))
-
-
-# # ---------------- EMAIL FUNCTION ----------------
-# def send_report_email(to_email, subject, body, attachment_path=None):
-#     msg = Message(subject, recipients=[to_email])
-#     msg.body = body
-
-#     if attachment_path and os.path.exists(attachment_path):
-#         with app.open_resource(attachment_path) as fp:
-#             msg.attach(
-#                 filename=os.path.basename(attachment_path),
-#                 content_type="application/pdf",
-#                 data=fp.read()
-#             )
-
-#     mail.send(msg)
-
-
-# # ---------------- LOGIN ----------------
-# @app.route("/", methods=["GET", "POST"])
-# def login():
-#     if request.method == "POST":
-#         user = User.query.filter_by(email=request.form["email"]).first()
-#         if user and check_password_hash(user.password, request.form["password"]):
-#             login_user(user)
-#             return redirect("/upload")
-#     return render_template("login.html")
-
-
-# # ---------------- REGISTER ----------------
-# @app.route("/register", methods=["GET", "POST"])
-# def register():
-#     if request.method == "POST":
-#         role = "admin" if User.query.count() == 0 else "user"
-#         user = User(
-#             name=request.form["name"],
-#             email=request.form["email"],
-#             phone=request.form["phone"],
-#             password=generate_password_hash(request.form["password"]),
-#             role=role
-#         )
-#         db.session.add(user)
-#         db.session.commit()
-#         return redirect("/")
-#     return render_template("register.html")
-
-
-# # ---------------- LOGOUT ----------------
-# @app.route("/logout")
-# @login_required
-# def logout():
-#     logout_user()
-#     return redirect("/")
-
-
-# # ---------------- UPLOAD ----------------
-# @app.route("/upload", methods=["GET", "POST"])
-# @login_required
-# def upload():
-#     if request.method == "POST":
-#         try:
-#             file = request.files.get("file")
-
-#             if not file or file.filename == "":
-#                 return "Please upload a CSV file."
-
-#             os.makedirs("uploads", exist_ok=True)
-#             path = os.path.join("uploads", file.filename)
-#             file.save(path)
-
-#             df = pd.read_csv(path, encoding="ISO-8859-1")
-
-#             cols = detect_columns(df)
-#             df = clean_data(df, cols)
-
-#             summary = rfm(
-#                 df,
-#                 cols["customer"],
-#                 cols["date"],
-#                 "Revenue"
-#             )
-
-#             summary_path = "uploads/latest_summary.csv"
-#             summary.to_csv(summary_path, index=False)
-
-#             return redirect("/predict")
-
-#         except Exception as e:
-#             return f"Error processing file: {str(e)}"
-
-#     return render_template("upload.html")
-
-
-# # ---------------- PREDICT ----------------
-# @app.route("/predict")
-# @login_required
-# def predict():
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-
-#     segment_counts = summary["Customer Type"].value_counts().to_dict()
-#     revenue_by_segment = summary.groupby("Customer Type")["Monetary"].sum().to_dict()
-
-#     total_customers = len(summary)
-#     total_revenue = round(summary["Monetary"].sum(), 2)
-#     avg_revenue = round(summary["Monetary"].mean(), 2)
-   
-#     # 🔥 Generate PDF automatically
-#     file_path = "uploads/report.pdf"
-#     doc = SimpleDocTemplate(file_path)
-#     elements = []
-
-#     styles = getSampleStyleSheet()
-#     elements.append(Paragraph("Customer Segmentation Report", styles["Heading1"]))
-#     elements.append(Spacer(1, 12))
-
-#     data = [summary.columns.tolist()] + summary.values.tolist()
-#     table = Table(data)
-
-#     table.setStyle(TableStyle([
-#         ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-#         ('GRID', (0, 0), (-1, -1), 1, colors.black)
-#     ]))
-
-#     elements.append(table)
-#     doc.build(elements)
-
-#     # 🔥 SEND EMAIL AFTER REPORT GENERATED
-#     send_report_email(
-#         to_email=current_user.email,
-#         subject="Your Customer Segmentation Report",
-#         body="Hi,\n\nYour segmentation analysis is ready. Please find the attached report.\n\nThank you!",
-#         attachment_path=file_path
-#     )
-
-#     return render_template(
-#         "predict.html",
-#         segment_counts=segment_counts,
-#         revenue_by_segment=revenue_by_segment,
-#         total_customers=total_customers,
-#         total_revenue=total_revenue,
-#         avg_revenue=avg_revenue
-#     )
-# # ---------------- DASHBOARD ----------------
-# @app.route("/dashboard")
-# @login_required
-# def dashboard():
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-#     segment_counts = summary["Customer Type"].value_counts().to_dict()
-
-#     return render_template(
-#         "dashboard.html",
-#         segment_counts=segment_counts
-#     )
-
-
-# # ---------------- SEGMENT VIEW ----------------
-# @app.route("/segment/<segment_name>")
-# @login_required
-# def segment_view(segment_name):
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-#     filtered = summary[summary["Customer Type"] == segment_name]
-
-#     if filtered.empty:
-#         return "No data found for this segment."
-
-#     segment_counts = filtered["Customer Type"].value_counts().to_dict()
-#     revenue_by_segment = filtered.groupby("Customer Type")["Monetary"].sum().to_dict()
-
-#     return render_template(
-#         "segment.html",
-#         segment_name=segment_name,
-#         data=filtered.to_dict("records"),
-#         segment_counts=segment_counts,
-#         revenue_by_segment=revenue_by_segment
-#     )
-
-
-# # ---------------- DOWNLOAD SEGMENT ----------------
-# @app.route("/download/<segment_name>")
-# @login_required
-# def download_segment(segment_name):
-
-#     summary = pd.read_csv("uploads/latest_summary.csv")
-#     filtered = summary[summary["Customer Type"] == segment_name]
-
-#     if filtered.empty:
-#         return "No data found for this segment."
-
-#     file_path = f"uploads/{segment_name}_report.pdf"
-
-#     doc = SimpleDocTemplate(file_path)
-#     elements = []
-
-#     styles = getSampleStyleSheet()
-#     elements.append(Paragraph(f"{segment_name} Customers Report", styles["Heading1"]))
-#     elements.append(Spacer(1, 12))
-
-#     data = [filtered.columns.tolist()] + filtered.values.tolist()
-#     table = Table(data)
-
-#     table.setStyle(TableStyle([
-#         ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-#         ('GRID', (0, 0), (-1, -1), 1, colors.black)
-#     ]))
-
-#     elements.append(table)
-#     doc.build(elements)
-
-#     return send_file(file_path, as_attachment=True)
-
-
-# if __name__ == "__main__":
-#     with app.app_context():
-#         db.create_all()
-#     app.run(debug=True)
-
-
-from flask import Flask, render_template, request, redirect, session, send_file
-from flask_login import LoginManager, login_user, login_required, logout_user, current_user
+from flask import Flask, render_template, request, redirect, url_for, session, jsonify, flash
 from werkzeug.security import generate_password_hash, check_password_hash
-from flask_mail import Mail, Message
+from werkzeug.utils import secure_filename
+import sqlite3, os, json, uuid
 import pandas as pd
-import os
-
-from models import db, User
-from data_utils import detect_columns, clean_data
-from ml_engine import rfm
-
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib import colors
-from reportlab.platypus.tables import TableStyle
-from sqlalchemy.exc import IntegrityError
-
+import numpy as np
+from datetime import datetime, timedelta
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
+import plotly.graph_objects as go
+import plotly.express as px
+from plotly.utils import PlotlyJSONEncoder
+import warnings
+warnings.filterwarnings('ignore')
 
 app = Flask(__name__)
-app.secret_key = "secret_key"
+app.secret_key = 'rfm_secret_key_2024'
+app.jinja_env.filters['fromjson'] = json.loads
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'csv', 'xlsx', 'xls'}
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024  # 100 MB
 
-# ---------------- DATABASE ----------------
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///database.db"
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+# Auto-create uploads folder if it doesn't exist
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# ---------------- MAIL CONFIG ----------------
-app.config['MAIL_SERVER'] = 'smtp.gmail.com'
-app.config['MAIL_PORT'] = 587
-app.config['MAIL_USE_TLS'] = True
-app.config['MAIL_USERNAME'] = 'vaigaimohit@gmail.com'   # 🔥 change
-app.config['MAIL_PASSWORD'] = 'arjo vbyp wzxa oelz'      # 🔥 Gmail App Password
-app.config['MAIL_DEFAULT_SENDER'] = 'vaigaimohit@gmail.com'
+# ── DB ────────────────────────────────────────────────────────────────────────
+def get_db():
+    db = sqlite3.connect('rfm_users.db')
+    db.row_factory = sqlite3.Row
+    return db
 
-mail = Mail(app)
+def init_db():
+    with get_db() as db:
+        db.execute('''CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            password TEXT NOT NULL,
+            company TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )''')
+        db.execute('''CREATE TABLE IF NOT EXISTS analyses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER,
+            filename TEXT,
+            rows INTEGER,
+            cols INTEGER,
+            segments TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(user_id) REFERENCES users(id)
+        )''')
+        db.commit()
 
-db.init_app(app)
+init_db()
 
-login_manager = LoginManager()
-login_manager.init_app(app)
-login_manager.login_view = "/"
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-@login_manager.user_loader
-def load_user(user_id):
-    return db.session.get(User, int(user_id))
+# ── RFM ANALYSIS ──────────────────────────────────────────────────────────────
+def clean_and_analyze(df):
+    result = {"steps": [], "warnings": [], "original_rows": len(df), "original_cols": len(df.columns)}
 
+    # Step 1: Clean
+    before = len(df)
+    df = df.dropna(how='all')
+    df = df.drop_duplicates()
+    result["steps"].append(f"Removed {before - len(df)} duplicate/empty rows")
 
-# ---------------- EMAIL FUNCTION ----------------
-def send_report_email(to_email, subject, body, attachment_path=None):
-    msg = Message(subject, recipients=[to_email])
-    msg.body = body
+    # Step 2: Detect columns
+    col_map = {}
+    for col in df.columns:
+        cl = col.lower().strip()
+        if any(k in cl for k in ['customer', 'client', 'user', 'id', 'cust']):
+            col_map['customer_id'] = col
+        elif any(k in cl for k in ['date', 'time', 'order_date', 'purchase']):
+            col_map['date'] = col
+        elif any(k in cl for k in ['amount', 'revenue', 'sales', 'price', 'total', 'value', 'spend']):
+            col_map['amount'] = col
+        elif any(k in cl for k in ['order', 'invoice', 'transaction', 'txn']):
+            col_map['order_id'] = col
 
-    if attachment_path and os.path.exists(attachment_path):
-        with app.open_resource(attachment_path) as fp:
-            msg.attach(
-                filename=os.path.basename(attachment_path),
-                content_type="application/pdf",
-                data=fp.read()
-            )
+    # Fallback: use numeric columns
+    num_cols = df.select_dtypes(include=[np.number]).columns.tolist()
+    date_cols = []
+    for col in df.columns:
+        try:
+            pd.to_datetime(df[col].dropna().head(5))
+            date_cols.append(col)
+        except:
+            pass
 
-    mail.send(msg)
+    if 'customer_id' not in col_map:
+        # Use first text column or index
+        obj_cols = df.select_dtypes(include=['object']).columns.tolist()
+        if obj_cols:
+            col_map['customer_id'] = obj_cols[0]
+        else:
+            df['CustomerID'] = df.index.astype(str)
+            col_map['customer_id'] = 'CustomerID'
 
+    if 'date' not in col_map and date_cols:
+        col_map['date'] = date_cols[0]
 
-# ---------------- LOGIN ----------------
-@app.route("/", methods=["GET", "POST"])
-def login():
-    if request.method == "POST":
-        user = User.query.filter_by(email=request.form["email"]).first()
-        if user and check_password_hash(user.password, request.form["password"]):
-            login_user(user)
-            return redirect("/upload")
-    return render_template("login.html")
+    if 'amount' not in col_map and num_cols:
+        col_map['amount'] = num_cols[-1]
 
+    result["col_map"] = col_map
+    result["steps"].append(f"Auto-detected columns: {col_map}")
 
+    # Step 3: Prepare RFM
+    cid = col_map.get('customer_id')
+    amt = col_map.get('amount')
+    dt  = col_map.get('date')
 
+    if not cid or not amt:
+        # Generate synthetic RFM from available numeric data
+        result["warnings"].append("Could not detect standard RFM columns — generating from numeric data")
+        numeric = df.select_dtypes(include=[np.number])
+        if numeric.empty:
+            raise ValueError("No numeric columns found in dataset")
+        df['_cid'] = df.index.astype(str)
+        df['_amt'] = numeric.iloc[:, -1].fillna(0)
+        df['_date'] = pd.date_range(end=datetime.today(), periods=len(df), freq='D')
+        cid, amt, dt = '_cid', '_amt', '_date'
 
-# from sqlalchemy import and_
+    df[amt] = pd.to_numeric(df[amt], errors='coerce').fillna(0)
+    df = df[df[amt] > 0]
 
-# @app.route("/register", methods=["GET", "POST"])
-# def register():
-#     if request.method == "POST":
-#         name = request.form["name"]
-#         email = request.form["email"]
-#         phone = request.form["phone"]
-#         password = generate_password_hash(request.form["password"])
+    if dt and dt in df.columns:
+        df[dt] = pd.to_datetime(df[dt], errors='coerce')
+        df = df.dropna(subset=[dt])
+        snapshot = df[dt].max() + timedelta(days=1)
+        rfm = df.groupby(cid).agg(
+            Recency=(dt, lambda x: (snapshot - x.max()).days),
+            Frequency=(cid, 'count'),
+            Monetary=(amt, 'sum')
+        ).reset_index()
+    else:
+        # No date column — use row number as proxy for recency
+        df['_row'] = range(len(df))
+        rfm = df.groupby(cid).agg(
+            Recency=('_row', lambda x: len(df) - x.max()),
+            Frequency=(cid, 'count'),
+            Monetary=(amt, 'sum')
+        ).reset_index()
 
-#         # 🔎 Check if same email already exists
-#         existing_email = User.query.filter_by(email=email).first()
+    rfm.columns = ['CustomerID', 'Recency', 'Frequency', 'Monetary']
+    rfm = rfm[rfm['Monetary'] > 0]
+    result["steps"].append(f"Built RFM table with {len(rfm)} unique customers")
 
-#         # 🔎 Check if same name + email already exists
-#         existing_user = User.query.filter(
-#             and_(User.name == name, User.email == email)
-#         ).first()
+    # Step 4: Score RFM (1-5)
+    def score_col(col, ascending=True):
+        try:
+            labels = [1,2,3,4,5] if ascending else [5,4,3,2,1]
+            return pd.qcut(col, q=5, labels=labels, duplicates='drop')
+        except:
+            return pd.cut(col, bins=5, labels=[1,2,3,4,5] if ascending else [5,4,3,2,1])
 
-#         if existing_email:
-#             return render_template(
-#                 "register.html",
-#                 error="This email is already registered. Please login."
-#             )
+    rfm['R_Score'] = score_col(rfm['Recency'], ascending=False)
+    rfm['F_Score'] = score_col(rfm['Frequency'], ascending=True)
+    rfm['M_Score'] = score_col(rfm['Monetary'], ascending=True)
+    rfm[['R_Score','F_Score','M_Score']] = rfm[['R_Score','F_Score','M_Score']].apply(pd.to_numeric, errors='coerce').fillna(3)
 
-#         if existing_user:
-#             return render_template(
-#                 "register.html",
-#                 error="User with this name and email already exists."
-#             )
+    rfm['RFM_Score'] = rfm['R_Score'] + rfm['F_Score'] + rfm['M_Score']
 
-#         try:
-#             new_user = User(
-#                 name=name,
-#                 email=email,
-#                 phone=phone,
-#                 password=password,
-#                 role="user"
-#             )
+    # Step 5: KMeans clustering
+    scaler = StandardScaler()
+    X = scaler.fit_transform(rfm[['Recency','Frequency','Monetary']])
+    k = min(5, len(rfm))
+    km = KMeans(n_clusters=k, random_state=42, n_init=10)
+    rfm['Cluster'] = km.fit_predict(X)
 
-#             db.session.add(new_user)
-#             db.session.commit()
+    # Step 6: Segment labels
+    def label_segment(row):
+        score = row['RFM_Score']
+        if score >= 13: return 'Champions'
+        elif score >= 11: return 'Loyal Customers'
+        elif score >= 9:  return 'Potential Loyalists'
+        elif score >= 7:  return 'At Risk'
+        elif score >= 5:  return 'Need Attention'
+        else:             return 'Lost Customers'
 
-#             return redirect("/")
+    rfm['Segment'] = rfm.apply(label_segment, axis=1)
 
-#         except IntegrityError:
-#             db.session.rollback()
-#             return render_template(
-#                 "register.html",
-#                 error="Something went wrong. Try again."
-#             )
+    # Step 7: PCA for 2D
+    if len(rfm) >= 2:
+        pca = PCA(n_components=2)
+        coords = pca.fit_transform(X)
+        rfm['PCA1'] = coords[:,0]
+        rfm['PCA2'] = coords[:,1]
+    else:
+        rfm['PCA1'] = 0; rfm['PCA2'] = 0
 
-#     return render_template("register.html")
+    result["rfm"] = rfm
+    result["cleaned_rows"] = len(df)
+    return result
 
+def build_charts(rfm):
+    charts = {}
+    COLORS = {
+        'Champions':          '#00f5a0',
+        'Loyal Customers':    '#00d4ff',
+        'Potential Loyalists':'#7b61ff',
+        'At Risk':            '#ffbe00',
+        'Need Attention':     '#ff6b6b',
+        'Lost Customers':     '#ff4757'
+    }
 
-from sqlalchemy import and_
-from flask import render_template, request, redirect, url_for
-from sqlalchemy.exc import IntegrityError
+    seg_counts = rfm['Segment'].value_counts().reset_index()
+    seg_counts.columns = ['Segment','Count']
 
-@app.route("/register", methods=["GET", "POST"])
+    # 1. Donut
+    fig1 = go.Figure(go.Pie(
+        labels=seg_counts['Segment'], values=seg_counts['Count'],
+        hole=0.55, marker_colors=[COLORS.get(s,'#aaa') for s in seg_counts['Segment']],
+        textinfo='label+percent', textfont_size=13
+    ))
+    fig1.update_layout(title='Customer Segments Distribution', paper_bgcolor='rgba(0,0,0,0)',
+                       plot_bgcolor='rgba(0,0,0,0)', font_color='#fff', showlegend=False)
+    charts['donut'] = json.dumps(fig1, cls=PlotlyJSONEncoder)
+
+    # 2. Bar - avg monetary per segment
+    seg_val = rfm.groupby('Segment')['Monetary'].mean().reset_index()
+    fig2 = px.bar(seg_val, x='Segment', y='Monetary',
+                  color='Segment', color_discrete_map=COLORS,
+                  title='Avg Revenue per Segment')
+    fig2.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                       font_color='#fff', showlegend=False)
+    charts['bar_revenue'] = json.dumps(fig2, cls=PlotlyJSONEncoder)
+
+    # 3. Scatter - R vs M
+    fig3 = px.scatter(rfm, x='Recency', y='Monetary', color='Segment',
+                      color_discrete_map=COLORS, size='Frequency',
+                      title='Recency vs Monetary Value', hover_data=['CustomerID'])
+    fig3.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color='#fff')
+    charts['scatter'] = json.dumps(fig3, cls=PlotlyJSONEncoder)
+
+    # 4. Heatmap RFM scores
+    fig4 = go.Figure(go.Heatmap(
+        z=[rfm['R_Score'].tolist(), rfm['F_Score'].tolist(), rfm['M_Score'].tolist()],
+        y=['Recency Score','Frequency Score','Monetary Score'],
+        colorscale='Viridis', showscale=True
+    ))
+    fig4.update_layout(title='RFM Score Heatmap', paper_bgcolor='rgba(0,0,0,0)',
+                       plot_bgcolor='rgba(0,0,0,0)', font_color='#fff')
+    charts['heatmap'] = json.dumps(fig4, cls=PlotlyJSONEncoder)
+
+    # 5. PCA cluster scatter
+    fig5 = px.scatter(rfm, x='PCA1', y='PCA2', color='Segment',
+                      color_discrete_map=COLORS, title='Customer Clusters (PCA)',
+                      hover_data=['CustomerID','RFM_Score'])
+    fig5.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color='#fff')
+    charts['pca'] = json.dumps(fig5, cls=PlotlyJSONEncoder)
+
+    # 6. Frequency histogram
+    fig6 = px.histogram(rfm, x='Frequency', color='Segment', color_discrete_map=COLORS,
+                        title='Purchase Frequency Distribution', nbins=20)
+    fig6.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)', font_color='#fff')
+    charts['hist_freq'] = json.dumps(fig6, cls=PlotlyJSONEncoder)
+
+    # 7. Treemap
+    fig7 = px.treemap(seg_counts, path=['Segment'], values='Count',
+                      color='Segment', color_discrete_map=COLORS,
+                      title='Segment Treemap')
+    fig7.update_layout(paper_bgcolor='rgba(0,0,0,0)', font_color='#fff')
+    charts['treemap'] = json.dumps(fig7, cls=PlotlyJSONEncoder)
+
+    # 8. Box plot Monetary
+    fig8 = px.box(rfm, x='Segment', y='Monetary', color='Segment',
+                  color_discrete_map=COLORS, title='Monetary Distribution by Segment')
+    fig8.update_layout(paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                       font_color='#fff', showlegend=False)
+    charts['box'] = json.dumps(fig8, cls=PlotlyJSONEncoder)
+
+    return charts
+
+# ── ROUTES ───────────────────────────────────────────────────────────────────
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/register', methods=['GET','POST'])
 def register():
-    if request.method == "POST":
-        name = request.form["name"]
-        email = request.form["email"]
-        phone = request.form["phone"]
-        password = generate_password_hash(request.form["password"])
-
-        # 🔎 Check if same email already exists
-        existing_email = User.query.filter_by(email=email).first()
-
-        # 🔎 Check if same name + email already exists
-        existing_user = User.query.filter(
-            and_(User.name == name, User.email == email)
-        ).first()
-
-        if existing_email:
-            return render_template(
-                "register.html",
-                error="This email is already registered. Please login."
-            )
-
-        if existing_user:
-            return render_template(
-                "register.html",
-                error="User with this name and email already exists."
-            )
-
+    if request.method == 'POST':
+        name    = request.form['name']
+        email   = request.form['email']
+        pw      = request.form['password']
+        company = request.form.get('company','')
+        hashed  = generate_password_hash(pw)
         try:
-            new_user = User(
-                name=name,
-                email=email,
-                phone=phone,
-                password=password,
-                role="user"
-            )
+            with get_db() as db:
+                db.execute('INSERT INTO users(name,email,password,company) VALUES(?,?,?,?)',
+                           (name, email, hashed, company))
+                db.commit()
+            flash('Account created! Please log in.', 'success')
+            return redirect(url_for('login'))
+        except sqlite3.IntegrityError:
+            flash('Email already registered.', 'error')
+    return render_template('register.html')
 
-            db.session.add(new_user)
-            db.session.commit()
+@app.route('/login', methods=['GET','POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form['email']
+        pw    = request.form['password']
+        with get_db() as db:
+            user = db.execute('SELECT * FROM users WHERE email=?', (email,)).fetchone()
+        if user and check_password_hash(user['password'], pw):
+            session['user_id']   = user['id']
+            session['user_name'] = user['name']
+            session['user_email']= user['email']
+            return redirect(url_for('dashboard'))
+        flash('Invalid credentials.', 'error')
+    return render_template('login.html')
 
-            return redirect(url_for("login"))   # 👈 redirect to login after register
-
-        except IntegrityError:
-            db.session.rollback()
-            return render_template(
-                "register.html",
-                error="Something went wrong. Try again."
-            )
-
-    return render_template("register.html")
-
-
-# ---------------- LOGOUT ----------------
-@app.route("/logout")
-@login_required
+@app.route('/logout')
 def logout():
-    logout_user()
-    return redirect("/")
+    session.clear()
+    return redirect(url_for('index'))
 
-
-# ---------------- UPLOAD ---------------- 
-@app.route("/upload", methods=["GET", "POST"])
-@login_required
-def upload():
-    if request.method == "POST":
-        try:
-            file = request.files.get("file")
-
-            if not file or file.filename == "":
-                return render_template("upload.html", error="❌ No File Uploaded")
-
-            os.makedirs("uploads", exist_ok=True)
-            path = os.path.join("uploads", file.filename)
-            file.save(path)
-
-            df = pd.read_csv(path, encoding="ISO-8859-1")
-
-            cols = detect_columns(df)
-            df = clean_data(df, cols)
-
-            summary = rfm(
-                df,
-                cols["customer"],
-                cols["date"],
-                "Revenue"
-            )
-
-            summary_path = "uploads/latest_summary.csv"
-            summary.to_csv(summary_path, index=False)
-
-            return redirect("/predict")
-
-        except Exception as e:
-            return render_template("upload.html", error=f"⚠ {str(e)}")
-
-    return render_template("upload.html")
-
-
-# ---------------- PREDICT ----------------
-@app.route("/predict")
-@login_required
-def predict():
-
-    summary = pd.read_csv("uploads/latest_summary.csv")
-
-    segment_counts = summary["Customer Type"].value_counts().to_dict()
-    revenue_by_segment = summary.groupby("Customer Type")["Monetary"].sum().to_dict()
-
-    total_customers = len(summary)
-    total_revenue = round(summary["Monetary"].sum(), 2)
-    avg_revenue = round(summary["Monetary"].mean(), 2)
-
-    # 🔥 CREATE EXCEL WITH MULTIPLE SHEETS
-    excel_path = "uploads/segmentation_report.xlsx"
-    with pd.ExcelWriter(excel_path, engine="openpyxl") as writer:
-        for segment in summary["Customer Type"].unique():
-            segment_df = summary[summary["Customer Type"] == segment]
-            segment_df.to_excel(writer, sheet_name=segment, index=False)
-   
-    # 🔥 Generate PDF automatically
-    file_path = "uploads/report.pdf"
-    doc = SimpleDocTemplate(file_path)
-    elements = []
-
-    styles = getSampleStyleSheet()
-    elements.append(Paragraph("Customer Segmentation Report", styles["Heading1"]))
-    elements.append(Spacer(1, 12))
-
-    data = [summary.columns.tolist()] + summary.values.tolist()
-    table = Table(data)
-
-    table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-        ('GRID', (0, 0), (-1, -1), 1, colors.black)
-    ]))
-
-    elements.append(table)
-    doc.build(elements)
-
-    # 🔥 SEND EMAIL AFTER REPORT GENERATED
-    send_report_email(
-        to_email=current_user.email,
-        subject="Your Customer Segmentation Report",
-        body="Hi,\n\nYour segmentation analysis is ready. Please find the attached report.\n\nThank you!",
-        attachment_path=file_path
-    )
-
-    return render_template(
-        "predict.html",
-        segment_counts=segment_counts,
-        revenue_by_segment=revenue_by_segment,
-        total_customers=total_customers,
-        total_revenue=total_revenue,
-        avg_revenue=avg_revenue
-    )
-# ---------------- DASHBOARD ----------------
-@app.route("/dashboard")
-@login_required
+@app.route('/dashboard')
 def dashboard():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    with get_db() as db:
+        analyses = db.execute('SELECT * FROM analyses WHERE user_id=? ORDER BY created_at DESC LIMIT 10',
+                              (session['user_id'],)).fetchall()
+    return render_template('dashboard.html', analyses=analyses)
 
-    summary = pd.read_csv("uploads/latest_summary.csv")
-    segment_counts = summary["Customer Type"].value_counts().to_dict()
+@app.route('/upload', methods=['GET','POST'])
+def upload():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+    if request.method == 'POST':
+        if 'file' not in request.files:
+            flash('No file selected.', 'error')
+            return redirect(request.url)
+        f = request.files['file']
+        if f.filename == '':
+            flash('No file selected.', 'error')
+            return redirect(request.url)
+        if f and allowed_file(f.filename):
+            fname = secure_filename(f.filename)
+            uid   = str(uuid.uuid4())[:8]
+            save_name = f"{uid}_{fname}"
+            path = os.path.join(app.config['UPLOAD_FOLDER'], save_name)
+            os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+            f.save(path)
+            session['current_file'] = save_name
+            session['original_name'] = fname
+            return redirect(url_for('analyze'))
+        flash('Invalid file type. Use CSV or Excel.', 'error')
+    return render_template('upload.html')
 
-    return render_template(
-        "dashboard.html",
-        segment_counts=segment_counts
-    )
+@app.route('/analyze')
+def analyze():
+    if 'user_id' not in session or 'current_file' not in session:
+        return redirect(url_for('upload'))
+    path = os.path.join(app.config['UPLOAD_FOLDER'], session['current_file'])
+    try:
+        if path.endswith('.csv'):
+            df = pd.read_csv(path, encoding='latin1')
+        else:
+            df = pd.read_excel(path)
+        result = clean_and_analyze(df)
+        rfm    = result['rfm']
+        charts = build_charts(rfm)
+        seg_summary = rfm.groupby('Segment').agg(
+            Count=('CustomerID','count'),
+            Avg_Recency=('Recency','mean'),
+            Avg_Frequency=('Frequency','mean'),
+            Avg_Monetary=('Monetary','mean'),
+            Total_Revenue=('Monetary','sum')
+        ).reset_index().round(2).to_dict('records')
 
+        top_customers = rfm.nlargest(10,'Monetary')[['CustomerID','Recency','Frequency','Monetary','Segment','RFM_Score']].round(2).to_dict('records')
 
-@app.route("/segment/<segment_name>")
-@login_required
-def segment_view(segment_name):
+        seg_counts = rfm['Segment'].value_counts().to_dict()
+        with get_db() as db:
+            db.execute('INSERT INTO analyses(user_id,filename,rows,cols,segments) VALUES(?,?,?,?,?)',
+                (session['user_id'], session['original_name'],
+                 result['cleaned_rows'], len(df.columns),
+                 json.dumps(seg_counts)))
+            db.commit()
 
-    summary = pd.read_csv("uploads/latest_summary.csv")
-    filtered = summary[summary["Customer Type"] == segment_name]
+        return render_template('results.html',
+            charts=charts, seg_summary=seg_summary,
+            top_customers=top_customers,
+            stats={
+                'total_customers': len(rfm),
+                'total_revenue': round(rfm['Monetary'].sum(), 2),
+                'avg_frequency': round(rfm['Frequency'].mean(), 2),
+                'avg_recency': round(rfm['Recency'].mean(), 2),
+                'filename': session['original_name'],
+                'original_rows': result['original_rows'],
+                'cleaned_rows': result['cleaned_rows'],
+                'steps': result['steps'],
+                'warnings': result.get('warnings', [])
+            },
+            rfm_table=rfm[['CustomerID','Recency','Frequency','Monetary','R_Score','F_Score','M_Score','RFM_Score','Segment']].head(50).round(2).to_dict('records')
+        )
+    except Exception as e:
+        flash(f'Analysis error: {str(e)}', 'error')
+        return redirect(url_for('upload'))
 
-    if filtered.empty:
-        return "No data found for this segment."
-
-    total_customers = len(filtered)
-    total_revenue = round(filtered["Monetary"].sum(), 2)
-    avg_revenue = round(filtered["Monetary"].mean(), 2)
-
-    top_3 = filtered.sort_values(by="Monetary", ascending=False).head(3)
-
-    # 🔥 ADD THIS BACK
-    segment_counts = filtered["Customer Type"].value_counts().to_dict()
-  
-
-    return render_template(
-        "segment.html",
-        segment_name=segment_name,
-        data=filtered.to_dict("records"),
-        total_customers=total_customers,
-        total_revenue=total_revenue,
-        avg_revenue=avg_revenue,
-        top_3=top_3.to_dict("records"),
-        segment_counts=segment_counts   # 🔥 IMPORTANT
-    )
-# ---------------- DOWNLOAD SEGMENT ----------------
-@app.route("/download/<segment_name>")
-@login_required
-def download_segment(segment_name):
-
-    summary = pd.read_csv("uploads/latest_summary.csv")
-    filtered = summary[summary["Customer Type"] == segment_name]
-
-    if filtered.empty:
-        return "No data found for this segment."
-
-    file_path = f"uploads/{segment_name}_report.pdf"
-
-    doc = SimpleDocTemplate(file_path)
-    elements = []
-
-    styles = getSampleStyleSheet()
-    elements.append(Paragraph(f"{segment_name} Customers Report", styles["Heading1"]))
-    elements.append(Spacer(1, 12))
-
-    data = [filtered.columns.tolist()] + filtered.values.tolist()
-    table = Table(data)
-
-    table.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-        ('GRID', (0, 0), (-1, -1), 1, colors.black)
-    ]))
-
-    elements.append(table)
-    doc.build(elements)
-
-    return send_file(file_path, as_attachment=True)
-
-
-if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
-    app.run(debug=True)
-
-
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)

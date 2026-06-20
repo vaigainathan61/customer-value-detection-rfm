@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}CustomerIQ — AI-Driven RFM Intelligence{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+<style>
+:root{
+  --bg:#06080f;
+  --surface:#0d1117;
+  --card:#141b27;
+  --border:#1e2a3a;
+  --accent1:#00f5a0;
+  --accent2:#00d4ff;
+  --accent3:#7b61ff;
+  --accent4:#ffbe00;
+  --accent5:#ff6b6b;
+  --text:#e8edf5;
+  --muted:#6b7a99;
+  --gradient1:linear-gradient(135deg,#00f5a0,#00d4ff);
+  --gradient2:linear-gradient(135deg,#7b61ff,#00d4ff);
+  --gradient3:linear-gradient(135deg,#ff6b6b,#ffbe00);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4{font-family:'Syne',sans-serif}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--accent3);border-radius:3px}
+
+/* NAV */
+nav{position:sticky;top:0;z-index:100;background:rgba(6,8,15,.92);backdrop-filter:blur(16px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px}
+.nav-brand{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:800;background:var(--gradient1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-decoration:none;display:flex;align-items:center;gap:.5rem}
+.nav-brand i{font-size:1.2rem;background:var(--gradient1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.nav-links{display:flex;align-items:center;gap:1.5rem}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.9rem;font-weight:500;transition:color .2s;display:flex;align-items:center;gap:.4rem}
+.nav-links a:hover{color:var(--text)}
+.nav-links .btn-nav{background:var(--gradient1);color:#000!important;padding:.45rem 1.2rem;border-radius:50px;font-weight:600;font-size:.85rem}
+.nav-links .btn-nav:hover{opacity:.85}
+.nav-avatar{width:34px;height:34px;border-radius:50%;background:var(--gradient2);display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:#fff;font-family:'Syne',sans-serif}
+
+/* FLASH */
+.flash-container{position:fixed;top:74px;right:1.5rem;z-index:200;display:flex;flex-direction:column;gap:.5rem}
+.flash{padding:.75rem 1.25rem;border-radius:10px;font-size:.88rem;font-weight:500;display:flex;align-items:center;gap:.5rem;animation:slideIn .3s ease;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.flash.success{background:#0a2e1f;border:1px solid var(--accent1);color:var(--accent1)}
+.flash.error{background:#2e0a0a;border:1px solid var(--accent5);color:var(--accent5)}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* MAIN */
+main{min-height:calc(100vh - 64px)}
+
+/* FOOTER */
+footer{background:var(--surface);border-top:1px solid var(--border);padding:2rem;text-align:center;color:var(--muted);font-size:.8rem}
+footer span{color:var(--accent1)}
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+<nav>
+  <a href="{{ url_for('index') }}" class="nav-brand"><i class="fas fa-brain"></i> CustomerIQ</a>
+  <div class="nav-links">
+    {% if session.user_id %}
+      <a href="{{ url_for('dashboard') }}"><i class="fas fa-chart-pie"></i> Dashboard</a>
+      <a href="{{ url_for('upload') }}"><i class="fas fa-upload"></i> Analyze</a>
+      <div class="nav-avatar">{{ session.user_name[0].upper() }}</div>
+      <a href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Login</a>
+      <a href="{{ url_for('register') }}" class="btn-nav">Get Started</a>
+    {% endif %}
+  </div>
+</nav>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="flash-container">
+  {% for cat, msg in messages %}
+  <div class="flash {{ cat }}"><i class="fas fa-{% if cat=='success' %}check-circle{% else %}exclamation-circle{% endif %}"></i> {{ msg }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer>
+  <p>Built with <span>♥</span> · CustomerIQ — AI-Driven Customer Value Intelligence Platform · RFM + Unsupervised Learning</p>
+</footer>
+<script>
+setTimeout(()=>{document.querySelectorAll('.flash').forEach(f=>{f.style.opacity='0';f.style.transition='opacity .5s';setTimeout(()=>f.remove(),500)})},4000);
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

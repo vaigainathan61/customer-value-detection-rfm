@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% block title %}Analysis Results — CustomerIQ{% endblock %}
+{% block extra_css %}
+<style>
+.results-page{padding:2rem 2rem 4rem;max-width:1300px;margin:0 auto}
+
+/* HERO BANNER */
+.results-banner{background:linear-gradient(135deg,rgba(0,245,160,.1),rgba(0,212,255,.06),rgba(123,97,255,.08));border:1px solid rgba(0,245,160,.2);border-radius:20px;padding:2rem 2.5rem;margin-bottom:2rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+.banner-left h1{font-size:1.6rem;font-weight:800;margin-bottom:.3rem}
+.banner-left p{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap.5rem}
+.banner-right{display:flex;gap:1rem}
+.banner-stat{text-align:center;background:rgba(255,255,255,.05);border-radius:12px;padding:.75rem 1.25rem;border:1px solid var(--border)}
+.banner-stat .bn{font-size:1.5rem;font-weight:800;font-family:'Syne',sans-serif}
+.banner-stat .bl{font-size:.7rem;color:var(--muted);margin-top:.1rem}
+
+/* KPI CARDS */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;margin-bottom:2rem}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.4rem;position:relative;overflow:hidden;transition:transform .2s}
+.kpi:hover{transform:translateY(-3px)}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 14px 14px}
+.kpi:nth-child(1)::after{background:var(--gradient1)}
+.kpi:nth-child(2)::after{background:var(--gradient2)}
+.kpi:nth-child(3)::after{background:var(--gradient3)}
+.kpi:nth-child(4)::after{background:linear-gradient(135deg,#ffbe00,#ff6b6b)}
+.kpi-icon{font-size:1.3rem;margin-bottom:.8rem}
+.kpi-val{font-size:1.9rem;font-weight:800;font-family:'Syne',sans-serif;margin-bottom:.2rem}
+.kpi-lbl{color:var(--muted);font-size:.78rem}
+
+/* DATA PIPELINE */
+.pipeline{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;margin-bottom:2rem}
+.pipeline h3{font-size:1rem;font-weight:700;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.pipeline h3 i{color:var(--accent1)}
+.pipe-steps{display:flex;flex-wrap:wrap;gap:.5rem}
+.pipe-step{display:flex;align-items:center;gap:.4rem;background:rgba(0,245,160,.07);border:1px solid rgba(0,245,160,.15);color:var(--accent1);padding:.4rem .8rem;border-radius:8px;font-size:.78rem;font-weight:500}
+.pipe-step i{font-size:.7rem}
+.pipe-warn{background:rgba(255,190,0,.07);border-color:rgba(255,190,0,.2);color:var(--accent4)}
+
+/* CHARTS GRID */
+.charts-title{font-size:1.3rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+.charts-title i{color:var(--accent2)}
+.charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:2rem}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;overflow:hidden;transition:border-color .3s}
+.chart-card:hover{border-color:rgba(0,212,255,.3)}
+.chart-card.full{grid-column:span 2}
+.chart-card h4{font-size:.9rem;font-weight:700;margin-bottom:1rem;color:var(--muted);display:flex;align-items:center;gap:.5rem}
+.chart-card h4 i{color:var(--accent3)}
+
+/* SEGMENT TABLE */
+.seg-section{margin-bottom:2rem}
+.seg-title{font-size:1.3rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+.seg-title i{color:var(--accent3)}
+.seg-cards-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:2rem}
+.seg-detail-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.5rem;position:relative;overflow:hidden;transition:transform .2s}
+.seg-detail-card:hover{transform:translateY(-4px)}
+.seg-color-bar{position:absolute;top:0;left:0;right:0;height:4px;border-radius:14px 14px 0 0}
+.seg-name{font-size:1rem;font-weight:700;margin-bottom:.9rem;margin-top:.4rem}
+.seg-metrics{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.seg-metric{background:rgba(255,255,255,.04);border-radius:8px;padding:.6rem;text-align:center}
+.seg-metric .sm-val{font-size:1rem;font-weight:700;font-family:'Syne',sans-serif}
+.seg-metric .sm-lbl{font-size:.65rem;color:var(--muted);margin-top:.1rem}
+.seg-count-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .65rem;border-radius:50px;font-size:.72rem;font-weight:700;margin-bottom:.75rem}
+
+/* TOP CUSTOMERS TABLE */
+.table-section{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:2rem}
+.tbl-head{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1.5fr;padding:1rem 1.5rem;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;gap:1rem}
+.tbl-row{display:grid;grid-template-columns:2fr 1fr 1fr 1.5fr 1fr 1.5fr;padding:.9rem 1.5rem;border-bottom:1px solid rgba(255,255,255,.04);font-size:.85rem;align-items:center;gap:1rem;transition:background .2s}
+.tbl-row:hover{background:rgba(255,255,255,.02)}
+.tbl-row:last-child{border-bottom:none}
+.rfm-score-bar{background:var(--border);border-radius:4px;height:6px;overflow:hidden}
+.rfm-score-fill{height:100%;background:var(--gradient1);border-radius:4px}
+.seg-label{padding:.2rem .55rem;border-radius:5px;font-size:.7rem;font-weight:700;white-space:nowrap}
+
+/* RFM TABLE */
+.rfm-table-wrap{overflow-x:auto;border-radius:16px;border:1px solid var(--border)}
+.rfm-full-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.rfm-full-table th{padding:.75rem 1rem;text-align:left;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);font-size:.72rem;font-weight:700;color:var(--muted);text-transform:uppercase;white-space:nowrap}
+.rfm-full-table td{padding:.7rem 1rem;border-bottom:1px solid rgba(255,255,255,.04)}
+.rfm-full-table tr:last-child td{border-bottom:none}
+.rfm-full-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* TABS */
+.tabs{display:flex;gap:.5rem;margin-bottom:1.5rem;flex-wrap:wrap}
+.tab{padding:.55rem 1.1rem;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:.82rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif}
+.tab.active{background:rgba(0,212,255,.1);border-color:var(--accent2);color:var(--accent2)}
+.tab-panel{display:none}
+.tab-panel.active{display:block}
+
+@media(max-width:900px){.charts-grid{grid-template-columns:1fr}.chart-card.full{grid-column:span 1}.seg-cards-grid{grid-template-columns:1fr 1fr}.kpi-row{grid-template-columns:repeat(2,1fr)}.tbl-head,.tbl-row{grid-template-columns:2fr 1fr 1fr 1fr}}
+@media(max-width:600px){.seg-cards-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+<div class="results-page">
+
+  <!-- BANNER -->
+  <div class="results-banner">
+    <div class="banner-left">
+      <h1>🎯 Analysis Complete — {{ stats.filename }}</h1>
+      <p style="color:var(--muted);font-size:.85rem">{{ stats.original_rows }} rows uploaded → {{ stats.cleaned_rows }} rows analyzed → {{ stats.total_customers }} unique customers</p>
+    </div>
+    <div class="banner-right">
+      <div class="banner-stat"><div class="bn" style="background:var(--gradient1);-webkit-background-clip:text;-webkit-text-fill-color:transparent">{{ stats.total_customers }}</div><div class="bl">Customers</div></div>
+      <div class="banner-stat"><div class="bn" style="color:var(--accent2)">₹{{ "{:,.0f}".format(stats.total_revenue) }}</div><div class="bl">Total Revenue</div></div>
+      <div class="banner-stat"><div class="bn" style="color:var(--accent3)">{{ stats.avg_frequency }}</div><div class="bl">Avg Orders</div></div>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpi-row">
+    <div class="kpi"><div class="kpi-icon">👥</div><div class="kpi-val" style="color:var(--accent1)">{{ stats.total_customers }}</div><div class="kpi-lbl">Total Customers</div></div>
+    <div class="kpi"><div class="kpi-icon">💰</div><div class="kpi-val" style="color:var(--accent2)">₹{{ "{:,.0f}".format(stats.total_revenue) }}</div><div class="kpi-lbl">Total Revenue</div></div>
+    <div class="kpi"><div class="kpi-icon">🔁</div><div class="kpi-val" style="color:var(--accent3)">{{ stats.avg_frequency }}</div><div class="kpi-lbl">Avg Purchase Frequency</div></div>
+    <div class="kpi"><div class="kpi-icon">📅</div><div class="kpi-val" style="color:var(--accent4)">{{ stats.avg_recency|int }}</div><div class="kpi-lbl">Avg Recency (days)</div></div>
+  </div>
+
+  <!-- PIPELINE -->
+  <div class="pipeline">
+    <h3><i class="fas fa-stream"></i> Data Pipeline Steps</h3>
+    <div class="pipe-steps">
+      {% for s in stats.steps %}
+      <div class="pipe-step"><i class="fas fa-check-circle"></i> {{ s }}</div>
+      {% endfor %}
+      {% for w in stats.warnings %}
+      <div class="pipe-step pipe-warn"><i class="fas fa-exclamation-triangle"></i> {{ w }}</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('charts')"><i class="fas fa-chart-pie"></i> Charts</button>
+    <button class="tab" onclick="switchTab('segments')"><i class="fas fa-users"></i> Segments</button>
+    <button class="tab" onclick="switchTab('top')"><i class="fas fa-trophy"></i> Top Customers</button>
+    <button class="tab" onclick="switchTab('rfmtable')"><i class="fas fa-table"></i> RFM Table</button>
+  </div>
+
+  <!-- CHARTS TAB -->
+  <div id="tab-charts" class="tab-panel active">
+    <div class="charts-title"><i class="fas fa-chart-area"></i> Interactive Visualizations</div>
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h4><i class="fas fa-chart-pie"></i> Segment Distribution</h4>
+        <div id="chart-donut"></div>
+      </div>
+      <div class="chart-card">
+        <h4><i class="fas fa-chart-bar"></i> Avg Revenue per Segment</h4>
+        <div id="chart-bar"></div>
+      </div>
+      <div class="chart-card">
+        <h4><i class="fas fa-circle-notch"></i> Recency vs Monetary</h4>
+        <div id="chart-scatter"></div>
+      </div>
+      <div class="chart-card">
+        <h4><i class="fas fa-th"></i> RFM Score Heatmap</h4>
+        <div id="chart-heatmap"></div>
+      </div>
+      <div class="chart-card full">
+        <h4><i class="fas fa-project-diagram"></i> Customer Clusters — PCA Visualization</h4>
+        <div id="chart-pca"></div>
+      </div>
+      <div class="chart-card">
+        <h4><i class="fas fa-chart-bar"></i> Frequency Distribution</h4>
+        <div id="chart-hist"></div>
+      </div>
+      <div class="chart-card">
+        <h4><i class="fas fa-tree"></i> Segment Treemap</h4>
+        <div id="chart-treemap"></div>
+      </div>
+      <div class="chart-card full">
+        <h4><i class="fas fa-box"></i> Monetary Distribution by Segment</h4>
+        <div id="chart-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEGMENTS TAB -->
+  <div id="tab-segments" class="tab-panel">
+    {% set seg_colors = {'Champions':'#00f5a0','Loyal Customers':'#00d4ff','Potential Loyalists':'#7b61ff','At Risk':'#ffbe00','Need Attention':'#ff6b6b','Lost Customers':'#ff4757'} %}
+    {% set seg_icons  = {'Champions':'👑','Loyal Customers':'💎','Potential Loyalists':'🌱','At Risk':'⚠️','Need Attention':'🔔','Lost Customers':'💔'} %}
+    <div class="seg-title"><i class="fas fa-users"></i> Customer Segment Details</div>
+    <div class="seg-cards-grid">
+      {% for s in seg_summary %}
+      {% set sc = seg_colors.get(s.Segment,'#aaa') %}
+      <div class="seg-detail-card">
+        <div class="seg-color-bar" style="background:{{ sc }}"></div>
+        <div class="seg-count-badge" style="background:{{ sc }}22;color:{{ sc }};border:1px solid {{ sc }}44">
+          {{ seg_icons.get(s.Segment,'📊') }} {{ s.Count }} customers
+        </div>
+        <div class="seg-name" style="color:{{ sc }}">{{ s.Segment }}</div>
+        <div class="seg-metrics">
+          <div class="seg-metric"><div class="sm-val" style="color:{{ sc }}">{{ s.Avg_Recency|int }}</div><div class="sm-lbl">Avg Recency (d)</div></div>
+          <div class="seg-metric"><div class="sm-val" style="color:{{ sc }}">{{ s.Avg_Frequency|round(1) }}</div><div class="sm-lbl">Avg Frequency</div></div>
+          <div class="seg-metric"><div class="sm-val" style="color:{{ sc }}">₹{{ "{:,.0f}".format(s.Avg_Monetary) }}</div><div class="sm-lbl">Avg Monetary</div></div>
+          <div class="seg-metric"><div class="sm-val" style="color:{{ sc }}">₹{{ "{:,.0f}".format(s.Total_Revenue) }}</div><div class="sm-lbl">Total Revenue</div></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- TOP CUSTOMERS TAB -->
+  <div id="tab-top" class="tab-panel">
+    <div class="seg-title"><i class="fas fa-trophy"></i> Top 10 Customers by Revenue</div>
+    {% set seg_colors = {'Champions':'#00f5a0','Loyal Customers':'#00d4ff','Potential Loyalists':'#7b61ff','At Risk':'#ffbe00','Need Attention':'#ff6b6b','Lost Customers':'#ff4757'} %}
+    <div class="table-section">
+      <div class="tbl-head">
+        <span>Customer ID</span><span>Recency</span><span>Frequency</span><span>Revenue</span><span>RFM Score</span><span>Segment</span>
+      </div>
+      {% for c in top_customers %}
+      {% set sc = seg_colors.get(c.Segment,'#aaa') %}
+      <div class="tbl-row">
+        <div style="font-weight:600">{{ c.CustomerID }}</div>
+        <div>{{ c.Recency|int }}d</div>
+        <div>{{ c.Frequency }}</div>
+        <div style="font-weight:600;color:var(--accent1)">₹{{ "{:,.0f}".format(c.Monetary) }}</div>
+        <div>
+          <div style="font-weight:700;font-size:.85rem;margin-bottom:.25rem">{{ c.RFM_Score|int }}/15</div>
+          <div class="rfm-score-bar"><div class="rfm-score-fill" style="width:{{ (c.RFM_Score/15*100)|int }}%"></div></div>
+        </div>
+        <div><span class="seg-label" style="background:{{ sc }}22;color:{{ sc }};border:1px solid {{ sc }}33">{{ c.Segment }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- RFM TABLE TAB -->
+  <div id="tab-rfmtable" class="tab-panel">
+    <div class="seg-title"><i class="fas fa-table"></i> Full RFM Data Table (Top 50)</div>
+    {% set seg_colors = {'Champions':'#00f5a0','Loyal Customers':'#00d4ff','Potential Loyalists':'#7b61ff','At Risk':'#ffbe00','Need Attention':'#ff6b6b','Lost Customers':'#ff4757'} %}
+    <div class="rfm-table-wrap">
+      <table class="rfm-full-table">
+        <thead>
+          <tr>
+            <th>Customer ID</th><th>Recency</th><th>Frequency</th><th>Monetary</th>
+            <th>R Score</th><th>F Score</th><th>M Score</th><th>RFM Score</th><th>Segment</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rfm_table %}
+          {% set sc = seg_colors.get(r.Segment,'#aaa') %}
+          <tr>
+            <td style="font-weight:600">{{ r.CustomerID }}</td>
+            <td>{{ r.Recency|int }}</td>
+            <td>{{ r.Frequency }}</td>
+            <td>₹{{ "{:,.0f}".format(r.Monetary) }}</td>
+            <td><span style="background:rgba(0,245,160,.15);color:var(--accent1);padding:.15rem .45rem;border-radius:4px;font-weight:700;font-size:.75rem">{{ r.R_Score|int }}</span></td>
+            <td><span style="background:rgba(0,212,255,.15);color:var(--accent2);padding:.15rem .45rem;border-radius:4px;font-weight:700;font-size:.75rem">{{ r.F_Score|int }}</span></td>
+            <td><span style="background:rgba(123,97,255,.15);color:var(--accent3);padding:.15rem .45rem;border-radius:4px;font-weight:700;font-size:.75rem">{{ r.M_Score|int }}</span></td>
+            <td style="font-weight:800;color:var(--accent4)">{{ r.RFM_Score|int }}</td>
+            <td><span class="seg-label" style="background:{{ sc }}22;color:{{ sc }};border:1px solid {{ sc }}33">{{ r.Segment }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+const LAYOUT_BASE = {
+  paper_bgcolor:'rgba(0,0,0,0)',
+  plot_bgcolor:'rgba(0,0,0,0)',
+  font:{color:'#e8edf5',family:'DM Sans, sans-serif'},
+  margin:{t:20,b:40,l:40,r:20},
+  autosize:true
+};
+
+function mergeLayout(fig){
+  if(fig.layout) Object.assign(fig.layout, {...LAYOUT_BASE, ...fig.layout});
+  return fig;
+}
+
+function renderChart(id, jsonStr){
+  const fig = JSON.parse(jsonStr);
+  mergeLayout(fig);
+  Plotly.newPlot(id, fig.data, fig.layout, {responsive:true, displayModeBar:false});
+}
+
+renderChart('chart-donut',   {{ charts.donut|safe }});
+renderChart('chart-bar',     {{ charts.bar_revenue|safe }});
+renderChart('chart-scatter', {{ charts.scatter|safe }});
+renderChart('chart-heatmap', {{ charts.heatmap|safe }});
+renderChart('chart-pca',     {{ charts.pca|safe }});
+renderChart('chart-hist',    {{ charts.hist_freq|safe }});
+renderChart('chart-treemap', {{ charts.treemap|safe }});
+renderChart('chart-box',     {{ charts.box|safe }});
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active', ['charts','segments','top','rfmtable'][i]===name));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id==='tab-'+name));
+  // re-trigger Plotly resize on chart tab
+  if(name==='charts') setTimeout(()=>window.dispatchEvent(new Event('resize')),100);
+}
+</script>
+{% endblock %}

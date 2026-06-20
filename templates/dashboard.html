@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — CustomerIQ{% endblock %}
+{% block extra_css %}
+<style>
+.dash-page{padding:2.5rem 2rem;max-width:1200px;margin:0 auto}
+.dash-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:2.5rem;flex-wrap:wrap;gap:1rem}
+.dash-title h1{font-size:1.8rem;font-weight:800}
+.dash-title p{color:var(--muted);font-size:.88rem;margin-top:.25rem}
+.btn-upload{background:var(--gradient1);color:#000;padding:.75rem 1.5rem;border-radius:50px;text-decoration:none;font-weight:700;font-size:.9rem;display:inline-flex;align-items:center;gap:.5rem;transition:transform .2s,box-shadow .2s}
+.btn-upload:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,245,160,.3)}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1.25rem;margin-bottom:2.5rem}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:1.5rem;position:relative;overflow:hidden;transition:transform .2s}
+.kpi-card:hover{transform:translateY(-3px)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-card:nth-child(1)::before{background:var(--gradient1)}
+.kpi-card:nth-child(2)::before{background:var(--gradient2)}
+.kpi-card:nth-child(3)::before{background:var(--gradient3)}
+.kpi-card:nth-child(4)::before{background:linear-gradient(135deg,#ffbe00,#ff6b6b)}
+.kpi-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;margin-bottom:1rem}
+.kpi-num{font-size:2rem;font-weight:800;font-family:'Syne',sans-serif;margin-bottom:.2rem}
+.kpi-label{color:var(--muted);font-size:.8rem}
+.section-title{font-size:1.2rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:.6rem}
+.section-title i{color:var(--accent1)}
+.analyses-table{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.table-head{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:1rem;padding:1rem 1.5rem;background:rgba(255,255,255,.03);border-bottom:1px solid var(--border);font-size:.78rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.table-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.5fr;gap:1rem;padding:1rem 1.5rem;border-bottom:1px solid var(--border);font-size:.88rem;align-items:center;transition:background .2s}
+.table-row:hover{background:rgba(255,255,255,.02)}
+.table-row:last-child{border-bottom:none}
+.fname{display:flex;align-items:center;gap:.6rem;font-weight:500}
+.fname i{color:var(--accent2)}
+.seg-pills{display:flex;flex-wrap:wrap;gap:.3rem}
+.seg-pill{padding:.2rem .5rem;border-radius:4px;font-size:.7rem;font-weight:600}
+.empty-state{text-align:center;padding:4rem 2rem;color:var(--muted)}
+.empty-state i{font-size:3rem;margin-bottom:1rem;display:block;background:var(--gradient1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.empty-state h3{font-size:1.2rem;font-weight:700;color:var(--text);margin-bottom:.5rem}
+.date-text{color:var(--muted);font-size:.8rem}
+</style>
+{% endblock %}
+{% block content %}
+<div class="dash-page">
+  <div class="dash-header">
+    <div class="dash-title">
+      <h1>Welcome back, {{ session.user_name.split()[0] }} 👋</h1>
+      <p>Here's your customer intelligence overview — {{ session.user_email }}</p>
+    </div>
+    <a href="{{ url_for('upload') }}" class="btn-upload"><i class="fas fa-plus"></i> New Analysis</a>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(0,245,160,.12)"><i class="fas fa-database" style="color:var(--accent1)"></i></div>
+      <div class="kpi-num" style="background:var(--gradient1);-webkit-background-clip:text;-webkit-text-fill-color:transparent">{{ analyses|length }}</div>
+      <div class="kpi-label">Total Analyses</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(0,212,255,.12)"><i class="fas fa-file-csv" style="color:var(--accent2)"></i></div>
+      <div class="kpi-num" style="background:var(--gradient2);-webkit-background-clip:text;-webkit-text-fill-color:transparent">{{ analyses|sum(attribute='rows') if analyses else 0 }}</div>
+      <div class="kpi-label">Total Rows Analyzed</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(123,97,255,.12)"><i class="fas fa-users" style="color:var(--accent3)"></i></div>
+      <div class="kpi-num" style="background:var(--gradient2);-webkit-background-clip:text;-webkit-text-fill-color:transparent">6</div>
+      <div class="kpi-label">Segment Types</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:rgba(255,190,0,.12)"><i class="fas fa-chart-bar" style="color:var(--accent4)"></i></div>
+      <div class="kpi-num" style="color:var(--accent4)">8</div>
+      <div class="kpi-label">Chart Types Available</div>
+    </div>
+  </div>
+
+  <div class="section-title"><i class="fas fa-history"></i> Recent Analyses</div>
+  <div class="analyses-table">
+    {% if analyses %}
+    <div class="table-head">
+      <span>File Name</span><span>Rows</span><span>Columns</span><span>Date</span><span>Segments Found</span>
+    </div>
+    {% for a in analyses %}
+    {% set seg_data = a.segments|fromjson if a.segments else {} %}
+    <div class="table-row">
+      <div class="fname"><i class="fas fa-file-alt"></i>{{ a.filename }}</div>
+      <div>{{ a.rows }}</div>
+      <div>{{ a.cols }}</div>
+      <div class="date-text">{{ a.created_at[:10] }}</div>
+      <div class="seg-pills">
+        {% if a.segments %}
+          {% set colors = {'Champions':'#00f5a0','Loyal Customers':'#00d4ff','Potential Loyalists':'#7b61ff','At Risk':'#ffbe00','Need Attention':'#ff6b6b','Lost Customers':'#ff4757'} %}
+          {% for sname, cnt in (a.segments|fromjson).items() %}
+            <span class="seg-pill" style="background:{{ colors.get(sname,'#444') }}22;color:{{ colors.get(sname,'#aaa') }};border:1px solid {{ colors.get(sname,'#444') }}44">{{ sname[:4] }}({{ cnt }})</span>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+      <i class="fas fa-chart-pie"></i>
+      <h3>No analyses yet</h3>
+      <p>Upload your first dataset to see customer intelligence here.</p>
+      <a href="{{ url_for('upload') }}" style="display:inline-flex;align-items:center;gap:.5rem;margin-top:1.25rem;background:var(--gradient1);color:#000;padding:.7rem 1.5rem;border-radius:50px;text-decoration:none;font-weight:700;font-size:.9rem"><i class="fas fa-upload"></i> Upload Dataset</a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Add fromjson filter support via JS — segments already parsed server side
+</script>
+{% endblock %}
